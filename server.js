@@ -72,6 +72,8 @@ const server = require('http').createServer(async (req, res) => {
   req_ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim();
   let path = u.pathname;
   if (path === '/open') {
+    // canonical OPEN JSON line = funnel_aggregate format (was silent /open) (t_cad1f16e 2026-11-28)
+    console.log("OPEN " + SITE + " " + JSON.stringify({ t: (u.searchParams.get("t") || "").slice(0, 120), ip: req_ip, ua: (req.headers["user-agent"] || "").slice(0, 60), ts: new Date().toISOString() }));
     res.writeHead(200, { 'Content-Type': 'image/gif', 'Cache-Control': 'no-store, no-cache, must-revalidate', 'X-Robots-Tag': 'noindex, nofollow' });
     res.end(require('fs').readFileSync(require('path').join(__dirname, 'public', 'pixel.gif')));
     return;
@@ -92,6 +94,11 @@ const server = require('http').createServer(async (req, res) => {
     res.writeHead(303, { Location: '/thanks' }); res.end(); return;
   }
 
+  // canonical CLICK line: funnel_aggregate parses CLICK <label> {json}; c = utm_content (t_cad1f16e 2026-11-28)
+  if ((req.url || "").indexOf("utm_") !== -1 && (req.method === "GET" || req.method === "HEAD")) {
+    const cq = u.searchParams;
+    console.log("CLICK " + SITE + " " + JSON.stringify({ c: (cq.get("utm_content") || "").slice(0, 120), path: path.slice(0, 100), ua: (req.headers["user-agent"] || "").slice(0, 60), ts: new Date().toISOString() }));
+  }
   if (req.method !== 'GET' && req.method !== 'HEAD') { send(res, 405, 'Method not allowed', 'text/plain; charset=utf-8'); return; }
 
   const pub = require('path').join(__dirname, 'public');
